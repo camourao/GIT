@@ -1,0 +1,35 @@
+Descubra o ID da sessão com query user (ex.: ID 9 para silvana.pereira).
+
+Force o logoff com: logoff 9
+
+Passo 2: Validar se o hive (NTUSER.DAT) foi descarregado
+Antes de excluir, confirme no PowerShell se o atributo Loaded mudou para False (substitua ivone.porte pelo usuário desejado):
+
+Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -like "*ivone.porte*" } | Select-Object LocalPath, Loaded
+
+Se Loaded retornar False, o perfil está livre.
+
+Se ainda retornar True mesmo após o logoff, algum serviço de terceiros (antivírus/agente) segurou o arquivo; nesse caso, reinicie o servidor antes de excluir o perfil.
+
+Passo 3: Fazer backup dos dados do usuário (Opcional, mas recomendado)
+Copie as pastas pessoais (Desktop, Documents, Downloads, Favorites e %AppData%\Microsoft\Signatures do Outlook) para uma pasta temporária antes da exclusão, caso o usuário precise de algo depois.
+
+Passo 4: Excluir o perfil pelo método oficial (Apaga pasta + Registro juntos)
+Use a opção abaixo — ela remove C:\Users e a chave do SID no ProfileList do Registro:
+
+Opção A — Via PowerShell (mais rápida e limpa):
+
+PowerShell
+
+Get-CimInstance Win32_UserProfile |
+    Where-Object { $_.LocalPath -like "*ivone.porte*" -and $_.Loaded -eq $false } |
+    Remove-CimInstance
+
+Para confirmar que não sobrou nenhum resíduo no disco ou no registro antes de ela logar novamente:
+
+PowerShell
+
+Test-Path "C:\Users\renata.rocha"
+Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" | Where-Object { (Get-ItemProperty $_.PSPath).ProfileImagePath -like "*renata.rocha*" }
+
+Se o primeiro retornar False e o segundo não retornar nada, o próximo logon dela no SERVER-CRN-RD01 já criará o perfil C:\Users\renata.rocha limpo (sem sufixo .CRN3SP) e
